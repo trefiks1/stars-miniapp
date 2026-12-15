@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>🎄 3D Ёлка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg0:#020814;--bg1:#0a1a32;--gold:#ffd56a;--ice:#9ad7ff;--text:#eef6ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);
+background:radial-gradient(ellipse 120% 80% at 50% 18%,#16365f 0%,var(--bg1) 42%,var(--bg0) 100%);touch-action:none;user-select:none}
+#snow{position:fixed;inset:0;z-index:1;pointer-events:none}
+.ui{position:relative;z-index:5;height:100%;display:flex;flex-direction:column;align-items:center;
+padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+header{width:100%;max-width:440px;display:flex;gap:8px}
+.chip{flex:1;background:rgba(8,20,40,.75);border:1px solid rgba(154,215,255,.22);backdrop-filter:blur(10px);
+border-radius:14px;padding:9px 10px;font-size:12px;text-align:center}
+.chip b{color:var(--gold);font-size:14px;display:block;margin-top:2px}
+.stage{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+perspective:1000px;position:relative}
+.floor{position:absolute;bottom:16%;width:72%;height:30px;border-radius:50%;
+background:radial-gradient(ellipse,rgba(255,213,106,.28) 0%,transparent 70%);filter:blur(5px);z-index:2}
+.scene{width:270px;height:360px;position:relative;transform-style:preserve-3d;z-index:3;will-change:transform}
+.star{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:38px;
+filter:drop-shadow(0 0 14px rgba(255,213,106,.95));animation:twinkle 1.5s ease-in-out infinite;z-index:12}
+@keyframes twinkle{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.18)}}
+.layer{position:absolute;left:50%;transform-style:preserve-3d}
+.layer .face{position:absolute;left:50%;top:0;width:0;height:0;transform-origin:50% 0;
+border-left:var(--w) solid transparent;border-right:var(--w) solid transparent;border-bottom:var(--h) solid var(--c);
+margin-left:calc(var(--w)*-1);filter:drop-shadow(0 4px 6px rgba(0,0,0,.28))}
+.trunk{position:absolute;left:50%;bottom:18px;width:30px;height:46px;margin-left:-15px;
+background:linear-gradient(90deg,#5a3218,#8b5a2b 45%,#4a2810);border-radius:4px;
+box-shadow:inset 2px 0 4px rgba(255,255,255,.08),0 6px 12px rgba(0,0,0,.4);z-index:1}
+.ornament{position:absolute;width:14px;height:14px;border-radius:50%;
+box-shadow:inset -2px -2px 4px rgba(0,0,0,.35),0 0 8px var(--glow);z-index:8}
+.garland{position:absolute;left:50%;height:3px;border-radius:2px;
+background:linear-gradient(90deg,#ff5a5a,#ffd56a,#5aff8a,#5ac8ff,#ff5a5a);opacity:.88;z-index:7;
+box-shadow:0 0 10px rgba(255,200,100,.5)}
+.progress-wrap{width:100%;max-width:340px;margin:6px 0 4px;z-index:6}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;opacity:.85;margin-bottom:6px}
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(154,215,255,.2)}
+.bar>i{display:block;height:100%;width:0%;border-radius:99px;
+background:linear-gradient(90deg,#3d8bfd,#7ec8ff 40%,#ffd56a);box-shadow:0 0 12px rgba(255,213,106,.45);
+transition:width .08s linear}
+.btn-row{width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;z-index:6}
+.btn{border:none;border-radius:18px;padding:15px 18px;font-size:16px;font-weight:800;cursor:pointer;
+background:linear-gradient(135deg,#c9961e,#ffd56a 50%,#fff0b0);color:#1a1200;
+box-shadow:0 10px 28px rgba(255,200,80,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:rgba(12,28,48,.78);color:var(--ice);border:1px solid rgba(154,215,255,.28);
+box-shadow:none;font-weight:600;font-size:13px;padding:11px}
+.hint{font-size:11.5px;opacity:.72;text-align:center;max-width:340px;line-height:1.4}
+.overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+background:rgba(2,8,20,.75);backdrop-filter:blur(6px)}
+.overlay.show{display:flex}
+.card{background:linear-gradient(160deg,#16304f,#0c1a2e);border:1px solid rgba(255,213,106,.45);
+border-radius:22px;padding:26px 28px;text-align:center;min-width:250px;animation:pop .35s cubic-bezier(.2,1.2,.4,1);
+box-shadow:0 20px 50px rgba(0,0,0,.5)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.card h2{font-size:28px;color:var(--gold);margin-bottom:8px;text-shadow:0 0 20px rgba(255,213,106,.5)}
+.card p{opacity:.8;font-size:13px;margin-bottom:14px}
+.burst{position:absolute;pointer-events:none;z-index:20;font-size:18px;animation:fly .95s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}}
+.shake-hint{font-size:13px;color:var(--ice);min-height:18px;text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="ui">
+  <header>
+    <div class="chip">Сессия<b id="sess">0.0с</b></div>
+    <div class="chip">Прогресс<b id="pct">0%</b></div>
+    <div class="chip">Тряска<b id="shakeLvl">off</b></div>
+  </header>
+  <div class="stage">
+    <div class="floor"></div>
+    <div class="scene" id="scene"><div class="star">⭐</div><div class="trunk"></div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label"><span>Тряси 10 секунд</span><span id="rewardHint">награда 0.05–0.10 ⭐</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="shake-hint" id="liveHint">Зажми кнопку или тряси телефон</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn" id="holdBtn">УДЕРЖИВАЙ / ТРЯСИ</button>
+    <button class="btn btn-ghost" id="motionBtn">Включить датчик телефона</button>
+    <p class="hint">Нужно активно трясти ~10 сек. Награда 0.05–0.10 ⭐ сразу на баланс бота. Дневной лимит 0.50 ⭐.</p>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2 id="rewardTitle">+0.08 ⭐</h2>
+    <p id="rewardSub">Зачислено на баланс в боте</p>
+    <button class="btn" style="width:100%" id="okBtn">OK</button>
+  </div>
+</div>
+<script>
+(function(){
+  const NEED_MS=10000;
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(tg){
+    tg.ready();tg.expand();
+    try{tg.setHeaderColor("#020814");tg.setBackgroundColor("#020814");
+      if(tg.disableVerticalSwipes)tg.disableVerticalSwipes()}catch(e){}
+  }
+
+  const scene=document.getElementById("scene");
+  const layers=[
+    {y:50,w:30,h:44,colors:["#1f6b3a","#258a48","#176034"]},
+    {y:82,w:44,h:52,colors:["#1a5f34","#219443","#14522c"]},
+    {y:120,w:58,h:58,colors:["#185a31","#1f8a3f","#124a28"]},
+    {y:162,w:72,h:64,colors:["#16542e","#1c7d3a","#103f22"]},
+    {y:208,w:88,h:70,colors:["#144d2a","#1a7335","#0e381e"]}
+  ];
+  const ornColors=[
+    {c:"#ff4d4d",g:"rgba(255,80,80,.7)"},{c:"#ffd56a",g:"rgba(255,213,106,.7)"},
+    {c:"#6ecbff",g:"rgba(110,203,255,.7)"},{c:"#c77dff",g:"rgba(199,125,255,.7)"},
+    {c:"#ff7eb3",g:"rgba(255,126,179,.7)"}
+  ];
+  layers.forEach(function(L,idx){
+    const wrap=document.createElement("div");
+    wrap.className="layer";wrap.style.top=L.y+"px";wrap.style.transform="translateX(-50%)";
+    [-30,0,30].forEach(function(ang,i){
+      const face=document.createElement("div");face.className="face";
+      face.style.setProperty("--w",L.w+"px");face.style.setProperty("--h",L.h+"px");
+      face.style.setProperty("--c",L.colors[i]);
+      face.style.transform="rotateZ("+(ang*0.12)+"deg) rotateY("+ang+"deg) translateZ("+(Math.abs(ang)*0.45)+"px)";
+      if(i===1)face.style.zIndex=2;wrap.appendChild(face);
+    });
+    scene.appendChild(wrap);
+    const gar=document.createElement("div");gar.className="garland";
+    gar.style.top=(L.y+L.h*0.55)+"px";gar.style.width=(L.w*1.55)+"px";
+    gar.style.marginLeft=(-L.w*0.775)+"px";gar.style.transform="rotate("+(idx%2?-9:9)+"deg)";
+    scene.appendChild(gar);
+    const n=3+idx;
+    for(let k=0;k<n;k++){
+      const o=document.createElement("div");o.className="ornament";
+      const col=ornColors[(idx+k)%ornColors.length];
+      o.style.background="radial-gradient(circle at 30% 30%,#fff8,"+col.c+")";
+      o.style.setProperty("--glow",col.g);
+      const t=(k+0.5)/n;const x=(t-0.5)*L.w*1.6;const y=L.y+L.h*(0.35+(k%3)*0.12);
+      o.style.left="calc(50% + "+x+"px)";o.style.top=y+"px";o.style.marginLeft="-7px";
+      scene.appendChild(o);
+    }
+  });
+
+  /* snow */
+  const canvas=document.getElementById("snow"),ctx=canvas.getContext("2d");
+  let W,H,flakes=[];
+  function resize(){
+    W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;
+    canvas.style.width=innerWidth+"px";canvas.style.height=innerHeight+"px";
+    flakes=[];for(let i=0;i<90;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:(1+Math.random()*2.2)*devicePixelRatio,v:(.35+Math.random()*1.3)*devicePixelRatio,a:Math.random()*6.28,s:.01+Math.random()*.02});
+  }
+  addEventListener("resize",resize);resize();
+  (function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle="rgba(255,255,255,.85)";
+    for(const f of flakes){f.y+=f.v;f.a+=f.s;f.x+=Math.sin(f.a)*.55*devicePixelRatio;if(f.y>H){f.y=-4;f.x=Math.random()*W}
+      ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.fill()}requestAnimationFrame(draw)})();
+
+  /* physics — continuous long shake */
+  let rotX=0,rotY=0,rotZ=0,velX=0,velY=0,velZ=0;
+  let activeMs=0,sessionStart=0,holding=false,motionEnergy=0,peakEnergy=0,finished=false;
+  let lastTs=performance.now();
+
+  function applyT(){scene.style.transform="rotateX("+rotX+"deg) rotateY("+rotY+"deg) rotateZ("+rotZ+"deg)"}
+  function impulse(p){
+    p=p||1;
+    velY+=(Math.random()-.5)*22*p;velX+=(Math.random()-.5)*12*p;velZ+=(Math.random()-.5)*16*p;
+    if(navigator.vibrate)navigator.vibrate(18);
+    if(Math.random()<.35)spawnBurst();
+  }
+  function spawnBurst(){
+    const stage=document.querySelector(".stage");
+    ["❄","✨","⭐","✦","·"].forEach(function(ic,i){
+      if(Math.random()>.5&&i>1)return;
+      const el=document.createElement("div");el.className="burst";el.textContent=ic;
+      el.style.setProperty("--dx",((Math.random()-.5)*200)+"px");
+      el.style.setProperty("--dy",(-30-Math.random()*140)+"px");
+      el.style.left="50%";el.style.top="42%";stage.appendChild(el);
+      setTimeout(function(){el.remove()},950);
+    });
+  }
+
+  const bar=document.getElementById("bar"),pctEl=document.getElementById("pct"),sessEl=document.getElementById("sess");
+  const liveHint=document.getElementById("liveHint"),shakeLvl=document.getElementById("shakeLvl");
+
+  function tick(now){
+    const dt=Math.min(40,now-lastTs);lastTs=now;
+    // spring
+    velX+=-rotX*.11;velY+=-rotY*.09;velZ+=-rotZ*.13;
+    velX*=.88;velY*=.9;velZ*=.87;
+    rotX+=velX;rotY+=velY;rotZ+=velZ;
+    rotX=Math.max(-26,Math.min(26,rotX));
+    rotY=Math.max(-32,Math.min(32,rotY));
+    rotZ=Math.max(-24,Math.min(24,rotZ));
+    applyT();
+
+    const shakingNow=holding||motionEnergy>2.5;
+    if(shakingNow&&!finished){
+      if(!sessionStart)sessionStart=now;
+      activeMs+=dt;
+      // keep tree wobbling while active
+      if(holding) impulse(0.35+motionEnergy*0.05);
+      else if(motionEnergy>2.5) impulse(0.25+Math.min(1.2,motionEnergy/15));
+      peakEnergy=Math.max(peakEnergy,motionEnergy);
+    }
+    motionEnergy*=0.92;
+
+    const p=Math.min(1,activeMs/NEED_MS);
+    bar.style.width=(p*100).toFixed(1)+"%";
+    pctEl.textContent=Math.floor(p*100)+"%";
+    sessEl.textContent=(activeMs/1000).toFixed(1)+"с";
+    if(shakingNow&&!finished) liveHint.textContent=p<1?"Тряси ещё "+Math.max(0,(NEED_MS-activeMs)/1000).toFixed(1)+"с…":"Готово!";
+    else if(!finished) liveHint.textContent="Зажми кнопку или тряси телефон";
+
+    if(p>=1&&!finished){
+      finished=true;
+      completeSession();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function completeSession(){
+    const score=Math.max(0,Math.min(1,peakEnergy/25));
+    const duration=Math.round(activeMs);
+    liveHint.textContent="Отправляем награду…";
+    document.getElementById("holdBtn").disabled=true;
+    // send to bot — server decides 0.05–0.10
+    if(tg&&tg.sendData){
+      try{
+        tg.sendData(JSON.stringify({action:"tree_shake",duration_ms:duration,shake_score:score,ts:Date.now()}));
+        document.getElementById("rewardTitle").textContent="🎉 0.05–0.10 ⭐";
+        document.getElementById("rewardSub").textContent="Начисление на баланс в боте…";
+        document.getElementById("overlay").classList.add("show");
+        if(tg.HapticFeedback)try{tg.HapticFeedback.notificationOccurred("success")}catch(e){}
+        // WebApp usually closes after sendData; if not, user taps OK
+        return;
+      }catch(e){}
+    }
+    // fallback demo if not inside Telegram WebApp
+    const demo=(5+Math.round(score*5))/100;
+    document.getElementById("rewardTitle").textContent="🎉 +"+demo.toFixed(2)+" ⭐";
+    document.getElementById("rewardSub").textContent="Демо-режим (открой из бота для зачисления)";
+    document.getElementById("overlay").classList.add("show");
+  }
+
+  document.getElementById("okBtn").onclick=function(){
+    document.getElementById("overlay").classList.remove("show");
+    // reset for another round after cooldown messaging
+    finished=false;activeMs=0;sessionStart=0;peakEnergy=0;
+    document.getElementById("holdBtn").disabled=false;
+    bar.style.width="0%";
+  };
+
+  const holdBtn=document.getElementById("holdBtn");
+  function startHold(e){e.preventDefault();holding=true;impulse(1.1)}
+  function endHold(){holding=false}
+  holdBtn.addEventListener("touchstart",startHold,{passive:false});
+  holdBtn.addEventListener("touchend",endHold);
+  holdBtn.addEventListener("touchcancel",endHold);
+  holdBtn.addEventListener("mousedown",startHold);
+  addEventListener("mouseup",endHold);
+
+  /* device motion */
+  let lastAcc={x:0,y:0,z:0};
+  function onMotion(e){
+    const a=e.accelerationIncludingGravity||e.acceleration;if(!a)return;
+    const x=a.x||0,y=a.y||0,z=a.z||0;
+    const dx=x-lastAcc.x,dy=y-lastAcc.y,dz=z-lastAcc.z;lastAcc={x:x,y:y,z:z};
+    const mag=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    motionEnergy=Math.max(motionEnergy,mag);
+    if(e.accelerationIncludingGravity){
+      const g=e.accelerationIncludingGravity;
+      rotY+=((g.x||0)*.18-rotY)*.1;
+      rotX+=((-(g.y||0)*.12)-rotX)*.1;
+    }
+    if(mag>5)shakeLvl.textContent=mag.toFixed(1);
+  }
+  document.getElementById("motionBtn").onclick=async function(){
+    try{
+      if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
+        const p=await DeviceMotionEvent.requestPermission();
+        if(p!=="granted"){alert("Разреши доступ к движению");return}
+      }
+      addEventListener("devicemotion",onMotion,{passive:true});
+      this.textContent="Датчик: ON ✓";this.disabled=true;shakeLvl.textContent="on";
+    }catch(e){alert("Датчик недоступен")}
+  };
+})();
+</script>
+</body>
+</html>
